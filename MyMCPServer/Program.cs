@@ -18,8 +18,11 @@ if (useHttp)
     builder.Services.AddSingleton<IRandomService, RandomService>();
     builder.Services
         .AddMcpServer()
-        .WithHttpTransport()
+        // Sessions ON: clients on protocol revisions before 2026-07-28 (e.g. Inspector, VS Code today) declare
+        // capabilities like elicitation once at initialize; stateless mode would forget them on the next request.
+        .WithHttpTransport(options => options.Stateless = false)
         .WithTools<RandomNumberTools>()
+        .WithTools<DiceTools>()
         .WithResources<RandomResources>()
         .WithPrompts<RandomPrompts>();
 
@@ -56,6 +59,7 @@ else
         .AddMcpServer()
         .WithStdioServerTransport()
         .WithTools<RandomNumberTools>()
+        .WithTools<DiceTools>()
         .WithResources<RandomResources>()
         .WithPrompts<RandomPrompts>();
 
