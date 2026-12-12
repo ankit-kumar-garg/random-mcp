@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
-  "description": "Ankit's weather MCP Server",
-  "name": "io.github.ankit-kumar-garg/AnkitWeatherMCPServer",
+  "description": "MCP server that generates random numbers in a given range.",
+  "name": "io.github.ankit-kumar-garg/random-mcp",
   "version": "0.1.0-beta",
   "packages": [
     {
@@ -16,7 +16,8 @@
     }
   ],
   "repository": {
-    "url": "https://github.com/ankit-kumar-garg/AnkitWeatherMCPServer",
-    "source": "github"
+    "url": "https://github.com/ankit-kumar-garg/random-mcp",
+    "source": "github",
+    "subfolder": "MyMCPServer"
   }
 }
