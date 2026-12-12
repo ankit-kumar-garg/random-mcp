@@ -3,12 +3,12 @@
   "name": "io.github.ankit-kumar-garg/random-mcp",
   "title": "Random Number",
   "description": "MCP server that generates random numbers in a given range.",
-  "version": "0.1.1-beta",
+  "version": "0.2.0-beta",
   "packages": [
     {
       "registryType": "nuget",
       "identifier": "AnkitGarg.RandomMcp",
-      "version": "0.1.1-beta",
+      "version": "0.2.0-beta",
       "transport": {
         "type": "stdio"
       },

@@ -19,7 +19,9 @@ if (useHttp)
     builder.Services
         .AddMcpServer()
         .WithHttpTransport()
-        .WithTools<RandomNumberTools>();
+        .WithTools<RandomNumberTools>()
+        .WithResources<RandomResources>()
+        .WithPrompts<RandomPrompts>();
 
     var app = builder.Build();
 
@@ -53,7 +55,9 @@ else
     builder.Services
         .AddMcpServer()
         .WithStdioServerTransport()
-        .WithTools<RandomNumberTools>();
+        .WithTools<RandomNumberTools>()
+        .WithResources<RandomResources>()
+        .WithPrompts<RandomPrompts>();
 
     await builder.Build().RunAsync();
 }
