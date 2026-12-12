@@ -1,0 +1,15 @@
+{
+  "inputs": [],
+  "servers": {
+    "MyMCPServer": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "MyMCPServer.csproj"
+      ],
+      "env": {}
+    }
+  }
+}
