@@ -1,5 +1,7 @@
 # MCP Server
 
+<!-- mcp-name: io.github.ankit-kumar-garg/random-mcp -->
+
 This README was created using the C# MCP server project template.
 It demonstrates how you can easily create an MCP server using C# and publish it as a NuGet package.
 

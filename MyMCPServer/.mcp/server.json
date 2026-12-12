@@ -1,13 +1,14 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
-  "description": "MCP server that generates random numbers in a given range.",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.ankit-kumar-garg/random-mcp",
-  "version": "0.1.0-beta",
+  "title": "Random Number",
+  "description": "MCP server that generates random numbers in a given range.",
+  "version": "0.1.1-beta",
   "packages": [
     {
       "registryType": "nuget",
       "identifier": "AnkitGarg.RandomMcp",
-      "version": "0.1.0-beta",
+      "version": "0.1.1-beta",
       "transport": {
         "type": "stdio"
       },

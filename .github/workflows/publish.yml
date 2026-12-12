@@ -1,7 +1,8 @@
-name: Publish to NuGet
+name: Publish to NuGet and MCP Registry
 
-# Runs when you push a version tag (e.g. `git tag v0.1.0-beta && git push origin v0.1.0-beta`)
+# Runs when you push a version tag (e.g. `git tag v0.1.1-beta && git push origin v0.1.1-beta`)
 # or manually from the Actions tab.
+# Before tagging, bump <PackageVersion> in MyMCPServer.csproj AND both "version" fields in .mcp/server.json.
 on:
   push:
     tags: ["v*"]
@@ -9,11 +10,14 @@ on:
 
 permissions:
   contents: read
-  id-token: write # required for NuGet trusted publishing (OIDC)
+  id-token: write # OIDC: used for NuGet trusted publishing and MCP Registry login
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      PACKAGE_ID: AnkitGarg.RandomMcp
+      MCP_PUBLISHER_VERSION: v1.8.26
     steps:
       - uses: actions/checkout@v4
 
@@ -21,6 +25,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # ---------- NuGet ----------
       - name: Pack
         run: dotnet pack MyMCPServer/MyMCPServer.csproj -c Release -o nupkgs
 
@@ -31,9 +36,54 @@ jobs:
         with:
           user: AnkitKmGarg
 
-      - name: Push
+      - name: Push to NuGet
         run: >
           dotnet nuget push "nupkgs/*.nupkg"
           --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
+
+      # ---------- MCP Registry ----------
+      # The registry verifies ownership by reading the README of the package on nuget.org,
+      # so wait until nuget.org can serve this version (validation + indexing take a few minutes).
+      - name: Wait for NuGet to index the package
+        run: |
+          set -euo pipefail
+          version=$(jq -r '.version' MyMCPServer/.mcp/server.json)
+          id_lower=$(echo "$PACKAGE_ID" | tr '[:upper:]' '[:lower:]')
+          url="https://api.nuget.org/v3-flatcontainer/${id_lower}/${version}/${id_lower}.nuspec"
+          for i in $(seq 1 60); do
+            if curl --fail --silent --output /dev/null "$url"; then
+              echo "Version $version is available on nuget.org"; exit 0
+            fi
+            echo "Waiting for nuget.org to index $version (attempt $i/60)..."; sleep 30
+          done
+          echo "Timed out waiting for nuget.org"; exit 1
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Authenticate to MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish to MCP Registry
+        working-directory: MyMCPServer/.mcp
+        run: "$GITHUB_WORKSPACE/mcp-publisher publish"
