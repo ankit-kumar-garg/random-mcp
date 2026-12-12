@@ -1,0 +1,23 @@
+{
+	"mcpServers": {
+		"random-mcp": {
+			"type": "stdio",
+			"command": "dotnet",
+			"args": [
+				"dnx",
+				"AnkitGarg.RandomMcp@0.1.1-beta",
+				"--yes"
+			],
+			"tools": [
+				"*"
+			]
+		},
+		"random-mcp-local-http": {
+			"type": "http",
+			"url": "http://localhost:5000/mcp",
+			"tools": [
+				"*"
+			]
+		}
+	}
+}

@@ -1,16 +1,59 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-var builder = Host.CreateApplicationBuilder(args);
+// Two ways to run the same tools:
+//   (default)  stdio — the client starts this process and talks over stdin/stdout (how the NuGet package is used)
+//   --http     HTTP  — a web server; clients connect to http://localhost:5000/mcp
+bool useHttp = args.Contains("--http");
+string[] hostArgs = args.Where(a => a != "--http").ToArray();
 
-// Configure all logs to go to stderr (stdout is used for the MCP protocol messages).
-builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
+if (useHttp)
+{
+    var builder = WebApplication.CreateBuilder(hostArgs);
 
-// Add the MCP services: the transport to use (stdio) and the tools to register.
-builder.Services
-    .AddMcpServer()
-    .WithStdioServerTransport()
-    .WithTools<RandomNumberTools>();
+    // Same DI registrations as a Web API: services first, then the MCP "controllers" (tools).
+    builder.Services.AddSingleton<IRandomService, RandomService>();
+    builder.Services
+        .AddMcpServer()
+        .WithHttpTransport()
+        .WithTools<RandomNumberTools>();
 
-await builder.Build().RunAsync();
+    var app = builder.Build();
+
+    // Learning aid: log every JSON-RPC message that arrives, so you can see what clients actually send.
+    app.Use(async (context, next) =>
+    {
+        if (HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/mcp"))
+        {
+            context.Request.EnableBuffering();
+            using var reader = new StreamReader(context.Request.Body, leaveOpen: true);
+            string body = await reader.ReadToEndAsync();
+            context.Request.Body.Position = 0;
+            app.Logger.LogInformation("MCP request <- {Body}", body);
+        }
+        await next();
+    });
+
+    // The single MCP endpoint (like MapControllers, but one route that dispatches by tool name).
+    app.MapMcp("/mcp");
+
+    app.Run("http://localhost:5000");
+}
+else
+{
+    var builder = Host.CreateApplicationBuilder(hostArgs);
+
+    // Configure all logs to go to stderr (stdout is used for the MCP protocol messages).
+    builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
+
+    builder.Services.AddSingleton<IRandomService, RandomService>();
+    builder.Services
+        .AddMcpServer()
+        .WithStdioServerTransport()
+        .WithTools<RandomNumberTools>();
+
+    await builder.Build().RunAsync();
+}
